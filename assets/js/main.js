@@ -786,6 +786,42 @@
   let bookFlipTimer = 0;
   let bookFlipEnd = 0;
   let bookFlipping = false;
+  const TURN_MS = 2200;
+
+  // Synthesised paper sound — no external file needed.
+  let audioCtx = null;
+  function paperRustle(at, dur, f0, f1, peak) {
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime + at;
+    const buffer = audioCtx.createBuffer(1, Math.ceil(audioCtx.sampleRate * dur), audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const src = audioCtx.createBufferSource();
+    src.buffer = buffer;
+    const band = audioCtx.createBiquadFilter();
+    band.type = "bandpass";
+    band.Q.value = 0.7;
+    band.frequency.setValueAtTime(f0, now);
+    band.frequency.exponentialRampToValueAtTime(f1, now + dur);
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(peak, now + dur * 0.22);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    src.connect(band).connect(gain).connect(audioCtx.destination);
+    src.start(now);
+    src.stop(now + dur + 0.02);
+  }
+  function paperSound() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const s = TURN_MS / 1000;
+      paperRustle(0, 0.55, 900, 2600, 0.1);          // lift + swish
+      paperRustle(s * 0.8, 0.35, 1800, 700, 0.075); // page settles
+    } catch (e) {}
+  }
 
   function setFlipFace(face, src, alt) {
     const img = face.querySelector("img");
@@ -853,6 +889,7 @@
     bookFlipping = true;
     window.clearTimeout(bookFlipTimer);
     window.clearTimeout(bookFlipEnd);
+    paperSound();
 
     const pages = brochure.pages;
     // warm the next spread so the turning sheet never shows a blank face
@@ -876,6 +913,7 @@
         setFlipFace(back, pages[next + 1], t(ui.page) + " " + (next + 2));
       }
 
+      book.style.setProperty("--turn-ms", TURN_MS + "ms");
       book.classList.remove("is-turning-next", "is-turning-prev");
       void book.offsetWidth; // restart the animation
       book.classList.add(dir > 0 ? "is-turning-next" : "is-turning-prev");
@@ -886,7 +924,7 @@
     // swap the spread when the sheet is edge-on, but let the full turn finish
     bookFlipTimer = window.setTimeout(() => {
       document.querySelectorAll("[data-book-root]").forEach((el) => updateSpread(el, next));
-    }, 800);
+    }, TURN_MS / 2);
 
     bookFlipEnd = window.setTimeout(() => {
       document.querySelectorAll(".book").forEach((book) => book.classList.remove("is-turning-next", "is-turning-prev"));
@@ -895,7 +933,7 @@
         if (btn && !btn.disabled) { try { btn.focus({ preventScroll: true }); } catch (e) {} }
       }
       bookFlipping = false;
-    }, 1600);
+    }, TURN_MS + 40);
   }
 
   /* ---------- cursor chip ---------- */
