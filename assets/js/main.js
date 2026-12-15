@@ -27,6 +27,22 @@
     }
   })();
 
+  // The old stylesheet zooms the sheet (perspective + scale). If the new
+  // reveal rules are missing, use instant paging instead of a broken turn.
+  const turnStyleReady = (() => {
+    try {
+      const probe = document.createElement("div");
+      probe.className = "book-reveal";
+      probe.style.cssText = "visibility:hidden";
+      document.body.appendChild(probe);
+      const ok = getComputedStyle(probe).position === "absolute";
+      probe.remove();
+      return ok;
+    } catch (e) {
+      return false;
+    }
+  })();
+
   const app = document.getElementById("app");
   const skipLink = document.querySelector(".skip-link");
   const projectDialog = document.getElementById("project-dialog");
@@ -884,7 +900,7 @@
       ? (active.matches("[data-book-prev]") ? "[data-book-prev]" : "[data-book-next]")
       : null;
 
-    if (!flipReady || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!flipReady || !turnStyleReady || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       state.book = next;
       paintBook();
       return;
