@@ -974,7 +974,6 @@ a.work-tag:hover { background: var(--sun); border-color: var(--sun); color: #071
     0 50px 100px -40px #000,
     0 0 0 1px rgba(255, 255, 255, 0.08) inset,
     0 2px 0 rgba(255, 255, 255, 0.06) inset;
-  transform: perspective(2200px) rotateX(1.5deg);
 }
 .book::after {
   content: "";
@@ -1000,7 +999,32 @@ a.work-tag:hover { background: var(--sun); border-color: var(--sun); color: #071
 }
 
 /* ---------- Page turn ---------- */
-.book { perspective: 1600px; transform-style: preserve-3d; }
+.book { transform-style: preserve-3d; }
+/* incoming page is uncovered exactly where the lifting sheet leaves */
+.book-reveal {
+  position: absolute; inset: 0; z-index: 1;
+  pointer-events: none;
+  clip-path: inset(0 0 0 100%);
+}
+.book-reveal img { width: 100%; height: 100%; object-fit: cover; }
+.book.is-turning-next .book-reveal {
+  animation: bookRevealNext var(--reveal-ms, 1.82s) linear var(--peel-ms, 0.38s) forwards;
+}
+.book.is-turning-prev .book-reveal {
+  animation: bookRevealPrev var(--reveal-ms, 1.82s) linear var(--peel-ms, 0.38s) forwards;
+}
+@keyframes bookRevealNext {
+  0% { clip-path: inset(0 0 0 100%); }
+  12% { clip-path: inset(0 0 0 94%); }
+  38% { clip-path: inset(0 0 0 41%); }
+  51%, 100% { clip-path: inset(0 0 0 0%); }
+}
+@keyframes bookRevealPrev {
+  0% { clip-path: inset(0 100% 0 0); }
+  12% { clip-path: inset(0 94% 0 0); }
+  38% { clip-path: inset(0 41% 0 0); }
+  51%, 100% { clip-path: inset(0 0% 0 0); }
+}
 .book-flip {
   position: absolute; z-index: 3;
   top: 11px; bottom: 11px; right: 11px;
@@ -1032,39 +1056,83 @@ a.work-tag:hover { background: var(--sun); border-color: var(--sun); color: #071
 }
 .book.is-turning-prev .book-flip { left: 11px; right: auto; transform-origin: right center; }
 .book.is-turning-prev .book-flip__face::after { background: linear-gradient(270deg, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.08) 32%, transparent 55%); }
+/* the corner a finger catches before lifting the whole sheet */
+.book-peel {
+  position: absolute; z-index: 4;
+  right: 0; bottom: 0;
+  width: 34%; height: 30%;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(135deg, #ffffff 0%, #f1efe7 38%, #cfc9b8 100%);
+  clip-path: polygon(100% 100%, 100% 100%, 100% 100%);
+  transform-origin: 100% 100%;
+  filter: drop-shadow(-4px -4px 7px rgba(0, 0, 0, 0.34));
+}
+.book.is-turning-next .book-peel {
+  animation:
+    bookPeelGrowNext var(--peel-ms, 0.38s) ease-out forwards,
+    bookPeelHide 240ms ease-in var(--peel-ms, 0.38s) forwards;
+}
+.book.is-turning-prev .book-peel {
+  left: 0; right: auto;
+  background: linear-gradient(225deg, #ffffff 0%, #f1efe7 38%, #cfc9b8 100%);
+  clip-path: polygon(0% 100%, 0% 100%, 0% 100%);
+  transform-origin: 0% 100%;
+  filter: drop-shadow(4px -4px 7px rgba(0, 0, 0, 0.34));
+  animation:
+    bookPeelGrowPrev var(--peel-ms, 0.38s) ease-out forwards,
+    bookPeelHide 240ms ease-in var(--peel-ms, 0.38s) forwards;
+}
 .book.is-turning-next .book-flip,
 .book.is-turning-prev .book-flip { opacity: 1; }
-.book.is-turning-next .book-flip { animation: bookFlipNext var(--turn-ms, 2.2s) linear forwards; }
-.book.is-turning-prev .book-flip { animation: bookFlipPrev var(--turn-ms, 2.2s) linear forwards; }
+.book.is-turning-next .book-flip {
+  animation:
+    bookPeelLiftNext var(--peel-ms, 0.38s) ease-out forwards,
+    bookFlipNext var(--flip-ms, 1.82s) linear var(--peel-ms, 0.38s) forwards;
+}
+.book.is-turning-prev .book-flip {
+  animation:
+    bookPeelLiftPrev var(--peel-ms, 0.38s) ease-out forwards,
+    bookFlipPrev var(--flip-ms, 1.82s) linear var(--peel-ms, 0.38s) forwards;
+}
 .book.is-turning-next .book-flip__front::after,
-.book.is-turning-prev .book-flip__front::after { animation: bookShadeIn var(--turn-ms, 2.2s) ease-in-out forwards; }
+.book.is-turning-prev .book-flip__front::after { animation: bookShadeIn var(--flip-ms, 1.82s) ease-in-out var(--peel-ms, 0.38s) forwards; }
 .book.is-turning-next .book-flip__back::after,
-.book.is-turning-prev .book-flip__back::after { animation: bookShadeOut var(--turn-ms, 2.2s) ease-in-out forwards; }
-.book.is-turning-next,
-.book.is-turning-prev { animation: bookBreathe var(--turn-ms, 2.2s) ease-in-out; }
-@keyframes bookBreathe {
-  0%, 100% { transform: perspective(2200px) rotateX(1.5deg) scale(1); }
-  45% { transform: perspective(2200px) rotateX(2.6deg) scale(1.008); }
+.book.is-turning-prev .book-flip__back::after { animation: bookShadeOut var(--flip-ms, 1.82s) ease-in-out var(--peel-ms, 0.38s) forwards; }
+@keyframes bookPeelGrowNext {
+  0% { opacity: 0; clip-path: polygon(100% 100%, 100% 100%, 100% 100%); }
+  18% { opacity: 1; }
+  100% { opacity: 1; clip-path: polygon(100% 100%, 0% 100%, 100% 0%); }
+}
+@keyframes bookPeelGrowPrev {
+  0% { opacity: 0; clip-path: polygon(0% 100%, 0% 100%, 0% 100%); }
+  18% { opacity: 1; }
+  100% { opacity: 1; clip-path: polygon(0% 100%, 100% 100%, 0% 0%); }
+}
+@keyframes bookPeelHide {
+  0% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.9); }
+}
+@keyframes bookPeelLiftNext {
+  0% { transform: rotateY(0deg); }
+  100% { transform: rotateY(-2deg); }
+}
+@keyframes bookPeelLiftPrev {
+  0% { transform: rotateY(0deg); }
+  100% { transform: rotateY(2deg); }
 }
 @keyframes bookLiftShadow {
-  0%, 100% { box-shadow: 0 10px 22px rgba(0, 0, 0, 0.28); }
-  45% { box-shadow: 0 34px 80px rgba(0, 0, 0, 0.6); }
+  0%, 100% { box-shadow: 0 6px 14px rgba(0, 0, 0, 0.24); }
+  45% { box-shadow: 0 14px 30px rgba(0, 0, 0, 0.44); }
 }
+/* pure spine rotation: the sheet never grows outside the book */
 @keyframes bookFlipNext {
-  0% { transform: rotateX(0deg) rotateY(0deg) translateZ(0) scale(1); }
-  12% { transform: rotateX(-2deg) rotateY(-12deg) translateZ(28px) scale(1.012); }
-  38% { transform: rotateX(-5deg) rotateY(-58deg) translateZ(62px) scale(1.02); }
-  55% { transform: rotateX(-3deg) rotateY(-95deg) translateZ(52px) scale(1.015); }
-  78% { transform: rotateX(-1deg) rotateY(-148deg) translateZ(20px) scale(1.005); }
-  100% { transform: rotateX(0deg) rotateY(-180deg) translateZ(0) scale(1); }
+  0% { transform: rotateY(-2deg); }
+  100% { transform: rotateY(-180deg); }
 }
 @keyframes bookFlipPrev {
-  0% { transform: rotateX(0deg) rotateY(0deg) translateZ(0) scale(1); }
-  12% { transform: rotateX(-2deg) rotateY(12deg) translateZ(28px) scale(1.012); }
-  38% { transform: rotateX(-5deg) rotateY(58deg) translateZ(62px) scale(1.02); }
-  55% { transform: rotateX(-3deg) rotateY(95deg) translateZ(52px) scale(1.015); }
-  78% { transform: rotateX(-1deg) rotateY(148deg) translateZ(20px) scale(1.005); }
-  100% { transform: rotateX(0deg) rotateY(180deg) translateZ(0) scale(1); }
+  0% { transform: rotateY(2deg); }
+  100% { transform: rotateY(180deg); }
 }
 @keyframes bookShadeIn { 0% { opacity: 0; } 45% { opacity: 1; } 100% { opacity: 0.85; } }
 @keyframes bookShadeOut { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
