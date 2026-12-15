@@ -1,5 +1,5 @@
 /* =========================================================
-   Mode Digital Studio Ã¢â‚¬â€ app
+   Mode Digital Studio — app
    ========================================================= */
 (function () {
   "use strict";
@@ -65,12 +65,12 @@
 
   const meta = {
     en: {
-      title: "Mode Digital Studio Ã‚Â· Websites, software and animation by Mode Academy",
+      title: "Mode Digital Studio · Websites, software and animation by Mode Academy",
       desc: "Mode Digital Studio is the digital production studio of Mode Academy. We build websites, software, games, 3D animation and motion graphics."
     },
     tr: {
-      title: "Mode Digital Studio Ã‚Â· Mode Academy'nin web, yazÃ„Â±lÃ„Â±m ve animasyon stÃƒÂ¼dyosu",
-      desc: "Mode Digital Studio, Mode Academy'nin dijital ÃƒÂ¼retim stÃƒÂ¼dyosudur. Web siteleri, yazÃ„Â±lÃ„Â±m, oyun, 3D animasyon ve hareketli grafikler ÃƒÂ¼retiyoruz."
+      title: "Mode Digital Studio · Mode Academy'nin web, yazılım ve animasyon stüdyosu",
+      desc: "Mode Digital Studio, Mode Academy'nin dijital üretim stüdyosudur. Web siteleri, yazılım, oyun, 3D animasyon ve hareketli grafikler üretiyoruz."
     }
   };
 
@@ -168,7 +168,7 @@
             <span class="dot"></span>
             <div>
               <b>DIGITAL STUDIO</b>
-              <small>Ã„Â°stanbul Ã‚Â· BalÃ„Â±kesir</small>
+              <small>İstanbul · Balıkesir</small>
             </div>
           </div>
         </div>
@@ -203,10 +203,10 @@
   function marqueeGroup() {
     const words =
       state.lang === "tr"
-        ? ["WEB SÃ„Â°TELERÃ„Â°", "YAZILIM", "OYUNLAR", "3D & ANÃ„Â°MASYON", "HAREKETLÃ„Â° GRAFÃ„Â°K", "MARKA"]
+        ? ["WEB SİTELERİ", "YAZILIM", "OYUNLAR", "3D & ANİMASYON", "HAREKETLİ GRAFİK", "MARKA"]
         : ["WEBSITES", "SOFTWARE", "GAMES", "3D & ANIMATION", "MOTION", "BRAND"];
     return `<div class="marquee-item">${words
-      .map((w) => `<strong>${w}</strong><span class="star">Ã¢Å“Â¦</span>`)
+      .map((w) => `<strong>${w}</strong><span class="star">✦</span>`)
       .join("")}</div>`;
   }
 
@@ -225,7 +225,7 @@
         <div class="work-media">
           <img src="${p.cover}" alt="${esc(p.name)}" loading="lazy" decoding="async" />
           <a class="work-tag" href="${esc(href)}" target="_blank" rel="noopener">${ICON.arrow}${esc(p.category === "concept" ? t(ui.conceptSite) : p.domain)}</a>
-          <button type="button" class="work-go" data-project="${p.slug}" aria-label="${esc(p.name)} Ã¢â‚¬â€ ${esc(t(ui.viewProject))}">${ICON.arrow}</button>
+          <button type="button" class="work-go" data-project="${p.slug}" aria-label="${esc(p.name)} — ${esc(t(ui.viewProject))}">${ICON.arrow}</button>
         </div>
         <div class="work-body">
           <div class="work-title-row">
@@ -245,7 +245,7 @@
       <div class="wrap">
         <div class="section-head">
           <div data-reveal>
-            <span class="sec-num">01 Ã¢â‚¬â€ ${esc(t(ui.navWork).toUpperCase())}</span>
+            <span class="sec-num">01 — ${esc(t(ui.navWork).toUpperCase())}</span>
             <h2 class="section-title">${esc(t(ui.workTitle))}</h2>
           </div>
           <p class="section-desc" data-reveal style="--d:120ms">${esc(t(ui.workDesc))}</p>
@@ -257,7 +257,7 @@
 
         <div class="section-head concept-head">
           <div data-reveal>
-            <span class="sec-num">02 Ã¢â‚¬â€ ${esc(t(ui.concept).toUpperCase())}</span>
+            <span class="sec-num">02 — ${esc(t(ui.concept).toUpperCase())}</span>
             <h2 class="section-title">${esc(t(ui.conceptTitle))}</h2>
           </div>
           <p class="section-desc" data-reveal style="--d:120ms">${esc(t(ui.conceptDesc))}</p>
@@ -288,7 +288,7 @@
             ? `<img src="${v.poster}" alt="${esc(t(v.title))}" loading="lazy" decoding="async" />`
             : `<div class="video-placeholder"><svg class="mark-icon" aria-hidden="true"><use href="#mark"/></svg></div>`
         }
-        <span class="video-tag">${ICON.play}${esc(chapter)}${v.note ? " Ã‚Â· " + esc(t(v.note)) : ""}</span>
+        <span class="video-tag">${ICON.play}${esc(chapter)}${v.note ? " · " + esc(t(v.note)) : ""}</span>
         <button type="button" class="video-play" data-video="${index}" aria-label="${esc(t(ui.play))}: ${esc(t(v.title))}">${ICON.play}</button>
         ${
           v.drive
@@ -315,7 +315,7 @@
       <div class="wrap">
         <div class="section-head">
           <div data-reveal>
-            <span class="sec-num">03 Ã¢â‚¬â€ ${esc(t(ui.navVideos).toUpperCase())}</span>
+            <span class="sec-num">03 — ${esc(t(ui.navVideos).toUpperCase())}</span>
             <h2 class="section-title">${esc(t(ui.videosTitle))}</h2>
           </div>
           <p class="section-desc" data-reveal style="--d:120ms">${esc(t(ui.videosDesc))}</p>
@@ -377,7 +377,7 @@
         <div class="book-controls">
           <button type="button" class="icon-btn" data-book-prev aria-label="${esc(t(ui.previousPage))}" ${i === 0 ? "disabled" : ""}>${ICON.left}</button>
           <div class="book-progress"><span style="--book-progress:${(i + 2) / pages.length}"></span></div>
-          <span class="book-count">${i + 1}Ã¢â‚¬â€œ${i + 2} / ${pages.length}</span>
+          <span class="book-count">${i + 1}–${i + 2} / ${pages.length}</span>
           <button type="button" class="icon-btn" data-book-next aria-label="${esc(t(ui.nextPage))}" ${i >= pages.length - 2 ? "disabled" : ""}>${ICON.right}</button>
         </div>
       </div>`;
@@ -389,7 +389,7 @@
       <div class="wrap">
         <div class="section-head">
           <div data-reveal>
-            <span class="sec-num">04 Ã¢â‚¬â€ ${esc(t(ui.navDocuments).toUpperCase())}</span>
+            <span class="sec-num">04 — ${esc(t(ui.navDocuments).toUpperCase())}</span>
             <h2 class="section-title">${esc(t(ui.docsTitle))}</h2>
             <div class="doc-actions">
               <button type="button" class="btn btn--sun btn--sm" data-book-open>${ICON.doc} ${esc(t(ui.readFullScreen))}</button>
@@ -413,7 +413,7 @@
       <div class="wrap">
         <div class="about-grid">
           <div class="about-sticky">
-            <span class="sec-num" data-reveal>05 Ã¢â‚¬â€ ${esc(t(ui.navAbout).toUpperCase())}</span>
+            <span class="sec-num" data-reveal>05 — ${esc(t(ui.navAbout).toUpperCase())}</span>
             <h2 class="about-title" data-reveal style="--d:80ms">
               ${esc(t(ui.aboutTitle1))}<br />
               <span class="grad">${esc(t(ui.aboutTitle2))}</span>
@@ -510,7 +510,7 @@
             </div>
 
             <div class="footer-bottom">
-              <span>Ã‚Â© ${new Date().getFullYear()} Mode Digital Studio</span>
+              <span>© ${new Date().getFullYear()} Mode Digital Studio</span>
               <a class="back-top" href="#top" data-cursor="${esc(t(ui.backToTop))}">${ICON.up} ${esc(t(ui.backToTop))}</a>
             </div>
           </footer>
@@ -715,7 +715,7 @@
         </div>
         <div class="video-modal-foot">
           <div>
-            <span class="modal-kicker">${esc(chapterLabel(v.chapter))}${v.note ? " Ã‚Â· " + esc(t(v.note)) : ""}</span>
+            <span class="modal-kicker">${esc(chapterLabel(v.chapter))}${v.note ? " · " + esc(t(v.note)) : ""}</span>
             <h2>${esc(t(v.title))}</h2>
           </div>
           <div class="modal-actions" style="margin:0">
