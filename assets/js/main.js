@@ -473,6 +473,13 @@
 
             <div class="contact-visual" aria-hidden="true">
               <div class="contact-halo"></div>
+              <div class="host-shadow"></div>
+              <div class="mode-seal">
+                <svg class="mode-seal-ring" viewBox="0 0 160 160">
+                  <defs><path id="mode-seal-path" d="M80,80 m-62,0 a62,62 0 1,1 124,0 a62,62 0 1,1 -124,0" /></defs>
+                  <text><textPath href="#mode-seal-path" startOffset="0" textLength="386" lengthAdjust="spacing">MODE ACADEMY · DIGITAL STUDIO · MODE ACADEMY · DIGITAL STUDIO · </textPath></text>
+                </svg>
+              </div>
               <img class="host" src="assets/img/host.webp" alt="" width="360" height="480" loading="lazy" />
               <div class="mini-orb"><svg class="mark-icon"><use href="#mark"/></svg></div>
               <span class="contact-spark contact-spark--a"></span>
