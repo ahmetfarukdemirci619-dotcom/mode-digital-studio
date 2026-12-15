@@ -373,6 +373,10 @@
               ? `<div class="book-page"><img src="${right}" alt="${esc(t(ui.page))} ${i + 2}" loading="lazy" decoding="async" /></div>`
               : `<div class="book-page book-page--blank" aria-hidden="true"></div>`
           }
+          <div class="book-flip" aria-hidden="true">
+            <div class="book-flip__face book-flip__front"><img alt="" decoding="async" /></div>
+            <div class="book-flip__face book-flip__back"><img alt="" decoding="async" /></div>
+          </div>
         </div>
         <div class="book-controls">
           <button type="button" class="icon-btn" data-book-prev aria-label="${esc(t(ui.previousPage))}" ${i === 0 ? "disabled" : ""}>${ICON.left}</button>
@@ -758,11 +762,70 @@
       el.innerHTML = bookInner();
     });
   }
+
+  let bookFlipTimer = 0;
+  let bookFlipping = false;
+
+  function setFlipFace(face, src, alt) {
+    const img = face.querySelector("img");
+    face.classList.toggle("book-flip__face--blank", !src);
+    if (!img) return;
+    if (src) {
+      img.src = src;
+      img.alt = alt || "";
+    } else {
+      img.removeAttribute("src");
+      img.alt = "";
+    }
+  }
+
   function bookStep(dir) {
-    const next = bookIndex() + dir * 2;
     const max = brochure.pages.length - 2;
-    state.book = Math.max(0, Math.min(max, next));
-    paintBook();
+    const cur = bookIndex();
+    const next = Math.max(0, Math.min(max, cur + dir * 2));
+    if (next === cur || bookFlipping) return;
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      state.book = next;
+      paintBook();
+      return;
+    }
+
+    bookFlipping = true;
+    window.clearTimeout(bookFlipTimer);
+
+    const pages = brochure.pages;
+    // warm the next spread so the turning sheet never shows a blank face
+    [pages[next], pages[next + 1]].forEach((src) => {
+      if (src) { const pre = new Image(); pre.src = src; }
+    });
+    document.querySelectorAll("[data-book-root]").forEach((el) => {
+      const book = el.querySelector(".book");
+      const flip = book && book.querySelector(".book-flip");
+      if (!book || !flip) return;
+      const front = flip.querySelector(".book-flip__front");
+      const back = flip.querySelector(".book-flip__back");
+
+      // next: the right sheet turns left. prev: the left sheet turns right.
+      if (dir > 0) {
+        setFlipFace(front, pages[cur + 1], t(ui.page) + " " + (cur + 2));
+        setFlipFace(back, pages[next], t(ui.page) + " " + (next + 1));
+      } else {
+        setFlipFace(front, pages[cur], t(ui.page) + " " + (cur + 1));
+        setFlipFace(back, pages[next + 1], t(ui.page) + " " + (next + 2));
+      }
+
+      book.classList.remove("is-turning-next", "is-turning-prev");
+      void book.offsetWidth; // restart the animation
+      book.classList.add(dir > 0 ? "is-turning-next" : "is-turning-prev");
+    });
+
+    // swap the spread while the sheet is edge-on
+    bookFlipTimer = window.setTimeout(() => {
+      state.book = next;
+      paintBook();
+      bookFlipping = false;
+    }, 450);
   }
 
   /* ---------- cursor chip ---------- */
