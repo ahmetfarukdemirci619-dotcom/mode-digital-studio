@@ -11,6 +11,22 @@
   const root = document.documentElement;
   root.classList.add("has-js");
 
+  // Only add the turning sheet when its stylesheet is actually loaded.
+  // This keeps the two-page spread intact during a partial deploy.
+  const flipReady = (() => {
+    try {
+      const probe = document.createElement("div");
+      probe.className = "book-flip";
+      probe.style.cssText = "visibility:hidden";
+      document.body.appendChild(probe);
+      const ok = getComputedStyle(probe).position === "absolute";
+      probe.remove();
+      return ok;
+    } catch (e) {
+      return false;
+    }
+  })();
+
   const app = document.getElementById("app");
   const skipLink = document.querySelector(".skip-link");
   const projectDialog = document.getElementById("project-dialog");
@@ -373,10 +389,14 @@
               ? `<div class="book-page"><img src="${right}" alt="${esc(t(ui.page))} ${i + 2}" loading="lazy" decoding="async" /></div>`
               : `<div class="book-page book-page--blank" aria-hidden="true"></div>`
           }
-          <div class="book-flip" aria-hidden="true">
-            <div class="book-flip__face book-flip__front"><img alt="" decoding="async" /></div>
-            <div class="book-flip__face book-flip__back"><img alt="" decoding="async" /></div>
-          </div>
+          ${
+            flipReady
+              ? `<div class="book-flip" aria-hidden="true">
+                   <div class="book-flip__face book-flip__front"><img alt="" decoding="async" /></div>
+                   <div class="book-flip__face book-flip__back"><img alt="" decoding="async" /></div>
+                 </div>`
+              : ``
+          }
         </div>
         <div class="book-controls">
           <button type="button" class="icon-btn" data-book-prev aria-label="${esc(t(ui.previousPage))}" ${i === 0 ? "disabled" : ""}>${ICON.left}</button>
@@ -824,7 +844,7 @@
       ? (active.matches("[data-book-prev]") ? "[data-book-prev]" : "[data-book-next]")
       : null;
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!flipReady || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       state.book = next;
       paintBook();
       return;
