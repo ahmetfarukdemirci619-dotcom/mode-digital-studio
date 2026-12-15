@@ -394,6 +394,7 @@
               ? `<div class="book-flip" aria-hidden="true">
                    <div class="book-flip__face book-flip__front"><img alt="" decoding="async" /></div>
                    <div class="book-flip__face book-flip__back"><img alt="" decoding="async" /></div>
+                   <div class="book-peel"></div>
                  </div>`
               : ``
           }
@@ -787,6 +788,8 @@
   let bookFlipEnd = 0;
   let bookFlipping = false;
   const TURN_MS = 2200;
+  const PEEL_MS = 380;
+  const FLIP_MS = TURN_MS - PEEL_MS;
 
   // Synthesised paper sound — no external file needed.
   let audioCtx = null;
@@ -839,6 +842,7 @@
   // update in place: never replace the DOM while a sheet is turning
   function updateSpread(el, i) {
     const pages = brochure.pages;
+    el.querySelectorAll(".book-reveal").forEach((r) => r.remove());
     const sides = el.querySelectorAll(".book-page");
     const left = sides[0];
     const right = sides[1];
@@ -903,6 +907,28 @@
       if (!book || !flip) return;
       const front = flip.querySelector(".book-flip__front");
       const back = flip.querySelector(".book-flip__back");
+      const sides = book.querySelectorAll(".book-page");
+      const covered = sides[dir > 0 ? 1 : 0];
+      if (covered) {
+        let reveal = covered.querySelector(".book-reveal");
+        if (!reveal) {
+          reveal = document.createElement("div");
+          reveal.className = "book-reveal";
+          const img = document.createElement("img");
+          img.alt = "";
+          img.decoding = "async";
+          reveal.appendChild(img);
+          covered.appendChild(reveal);
+        }
+        const revealSrc = dir > 0 ? pages[next + 1] : pages[next];
+        const revealNum = dir > 0 ? next + 2 : next + 1;
+        const revealImg = reveal.querySelector("img");
+        revealImg.src = revealSrc;
+        revealImg.alt = t(ui.page) + " " + revealNum;
+        // preload so it is ready exactly when the sheet uncovers it
+        const pre = new Image();
+        pre.src = revealSrc;
+      }
 
       // next: the right sheet turns left. prev: the left sheet turns right.
       if (dir > 0) {
@@ -914,6 +940,9 @@
       }
 
       book.style.setProperty("--turn-ms", TURN_MS + "ms");
+      book.style.setProperty("--peel-ms", PEEL_MS + "ms");
+      book.style.setProperty("--flip-ms", FLIP_MS + "ms");
+      book.style.setProperty("--reveal-ms", FLIP_MS + "ms");
       book.classList.remove("is-turning-next", "is-turning-prev");
       void book.offsetWidth; // restart the animation
       book.classList.add(dir > 0 ? "is-turning-next" : "is-turning-prev");
@@ -924,7 +953,7 @@
     // swap the spread when the sheet is edge-on, but let the full turn finish
     bookFlipTimer = window.setTimeout(() => {
       document.querySelectorAll("[data-book-root]").forEach((el) => updateSpread(el, next));
-    }, TURN_MS / 2);
+    }, PEEL_MS + FLIP_MS / 2);
 
     bookFlipEnd = window.setTimeout(() => {
       document.querySelectorAll(".book").forEach((book) => book.classList.remove("is-turning-next", "is-turning-prev"));
