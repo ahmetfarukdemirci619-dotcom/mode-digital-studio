@@ -27,21 +27,146 @@
     }
   })();
 
-  // The old stylesheet zooms the sheet (perspective + scale). If the new
-  // reveal rules are missing, use instant paging instead of a broken turn.
-  const turnStyleReady = (() => {
-    try {
-      const probe = document.createElement("div");
-      probe.className = "book-reveal";
-      probe.style.cssText = "visibility:hidden";
-      document.body.appendChild(probe);
-      const ok = getComputedStyle(probe).position === "absolute";
-      probe.remove();
-      return ok;
-    } catch (e) {
-      return false;
-    }
-  })();
+  // The page-turn styles travel with this script so the animation still works
+  // if an older style.css is deployed. Injected last, so they override it.
+  const BOOK_TURN_CSS = `
+.book { transform: none !important; transform-style: preserve-3d; }
+.book.is-turning-next,
+.book.is-turning-prev { animation: none !important; }
+.book-reveal {
+  position: absolute; inset: 0; z-index: 1;
+  pointer-events: none;
+  clip-path: inset(0 0 0 100%);
+}
+.book-reveal img { width: 100%; height: 100%; object-fit: cover; }
+.book.is-turning-next .book-reveal { animation: bookRevealNext var(--reveal-ms, 1.82s) linear var(--peel-ms, 0.38s) forwards; }
+.book.is-turning-prev .book-reveal { animation: bookRevealPrev var(--reveal-ms, 1.82s) linear var(--peel-ms, 0.38s) forwards; }
+@keyframes bookRevealNext {
+  0% { clip-path: inset(0 0 0 100%); }
+  12% { clip-path: inset(0 0 0 94%); }
+  38% { clip-path: inset(0 0 0 41%); }
+  51%, 100% { clip-path: inset(0 0 0 0%); }
+}
+@keyframes bookRevealPrev {
+  0% { clip-path: inset(0 100% 0 0); }
+  12% { clip-path: inset(0 94% 0 0); }
+  38% { clip-path: inset(0 41% 0 0); }
+  51%, 100% { clip-path: inset(0 0% 0 0); }
+}
+.book-flip {
+  position: absolute; z-index: 3;
+  top: 11px; bottom: 11px; right: 11px;
+  width: calc(50% - 11px);
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.book-flip__face {
+  position: absolute; inset: 0;
+  overflow: hidden;
+  border-radius: 7px;
+  background: #fff;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  animation: bookLiftShadow var(--turn-ms, 2.2s) ease-in-out forwards;
+}
+.book-flip__face img { width: 100%; height: 100%; object-fit: cover; }
+.book-flip__face--blank { background: #f4f2ec; }
+.book-flip__face--blank img { display: none; }
+.book-flip__back { transform: rotateY(180deg); }
+.book-flip__face::after {
+  content: ""; position: absolute; inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.08) 32%, transparent 55%);
+  opacity: 0;
+}
+.book.is-turning-prev .book-flip { left: 11px; right: auto; transform-origin: right center; }
+.book.is-turning-prev .book-flip__face::after { background: linear-gradient(270deg, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.08) 32%, transparent 55%); }
+.book-peel {
+  position: absolute; z-index: 4;
+  right: 0; bottom: 0;
+  width: 34%; height: 30%;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(135deg, #ffffff 0%, #f1efe7 38%, #cfc9b8 100%);
+  clip-path: polygon(100% 100%, 100% 100%, 100% 100%);
+  transform-origin: 100% 100%;
+  filter: drop-shadow(-4px -4px 7px rgba(0, 0, 0, 0.34));
+}
+.book.is-turning-next .book-peel {
+  animation:
+    bookPeelGrowNext var(--peel-ms, 0.38s) ease-out forwards,
+    bookPeelHide 240ms ease-in var(--peel-ms, 0.38s) forwards;
+}
+.book.is-turning-prev .book-peel {
+  left: 0; right: auto;
+  background: linear-gradient(225deg, #ffffff 0%, #f1efe7 38%, #cfc9b8 100%);
+  clip-path: polygon(0% 100%, 0% 100%, 0% 100%);
+  transform-origin: 0% 100%;
+  filter: drop-shadow(4px -4px 7px rgba(0, 0, 0, 0.34));
+  animation:
+    bookPeelGrowPrev var(--peel-ms, 0.38s) ease-out forwards,
+    bookPeelHide 240ms ease-in var(--peel-ms, 0.38s) forwards;
+}
+.book.is-turning-next .book-flip,
+.book.is-turning-prev .book-flip { opacity: 1; }
+.book.is-turning-next .book-flip {
+  animation:
+    bookPeelLiftNext var(--peel-ms, 0.38s) ease-out forwards,
+    bookFlipNext var(--flip-ms, 1.82s) linear var(--peel-ms, 0.38s) forwards;
+}
+.book.is-turning-prev .book-flip {
+  animation:
+    bookPeelLiftPrev var(--peel-ms, 0.38s) ease-out forwards,
+    bookFlipPrev var(--flip-ms, 1.82s) linear var(--peel-ms, 0.38s) forwards;
+}
+.book.is-turning-next .book-flip__front::after,
+.book.is-turning-prev .book-flip__front::after { animation: bookShadeIn var(--flip-ms, 1.82s) ease-in-out var(--peel-ms, 0.38s) forwards; }
+.book.is-turning-next .book-flip__back::after,
+.book.is-turning-prev .book-flip__back::after { animation: bookShadeOut var(--flip-ms, 1.82s) ease-in-out var(--peel-ms, 0.38s) forwards; }
+@keyframes bookPeelGrowNext {
+  0% { opacity: 0; clip-path: polygon(100% 100%, 100% 100%, 100% 100%); }
+  18% { opacity: 1; }
+  100% { opacity: 1; clip-path: polygon(100% 100%, 0% 100%, 100% 0%); }
+}
+@keyframes bookPeelGrowPrev {
+  0% { opacity: 0; clip-path: polygon(0% 100%, 0% 100%, 0% 100%); }
+  18% { opacity: 1; }
+  100% { opacity: 1; clip-path: polygon(0% 100%, 100% 100%, 0% 0%); }
+}
+@keyframes bookPeelHide {
+  0% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.9); }
+}
+@keyframes bookPeelLiftNext {
+  0% { transform: rotateY(0deg); }
+  100% { transform: rotateY(-2deg); }
+}
+@keyframes bookPeelLiftPrev {
+  0% { transform: rotateY(0deg); }
+  100% { transform: rotateY(2deg); }
+}
+@keyframes bookLiftShadow {
+  0%, 100% { box-shadow: 0 6px 14px rgba(0, 0, 0, 0.24); }
+  45% { box-shadow: 0 14px 30px rgba(0, 0, 0, 0.44); }
+}
+@keyframes bookFlipNext {
+  0% { transform: rotateY(-2deg); }
+  100% { transform: rotateY(-180deg); }
+}
+@keyframes bookFlipPrev {
+  0% { transform: rotateY(2deg); }
+  100% { transform: rotateY(180deg); }
+}
+@keyframes bookShadeIn { 0% { opacity: 0; } 45% { opacity: 1; } 100% { opacity: 0.85; } }
+@keyframes bookShadeOut { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
+`;
+  const turnStyle = document.createElement("style");
+  turnStyle.id = "mds-book-turn";
+  turnStyle.textContent = BOOK_TURN_CSS;
+  document.head.appendChild(turnStyle);
 
   const app = document.getElementById("app");
   const skipLink = document.querySelector(".skip-link");
@@ -900,7 +1025,7 @@
       ? (active.matches("[data-book-prev]") ? "[data-book-prev]" : "[data-book-next]")
       : null;
 
-    if (!flipReady || !turnStyleReady || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!flipReady || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       state.book = next;
       paintBook();
       return;
