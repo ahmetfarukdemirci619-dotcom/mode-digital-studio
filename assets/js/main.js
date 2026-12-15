@@ -764,6 +764,7 @@
   }
 
   let bookFlipTimer = 0;
+  let bookFlipEnd = 0;
   let bookFlipping = false;
 
   function setFlipFace(face, src, alt) {
@@ -779,11 +780,49 @@
     }
   }
 
+  // update in place: never replace the DOM while a sheet is turning
+  function updateSpread(el, i) {
+    const pages = brochure.pages;
+    const sides = el.querySelectorAll(".book-page");
+    const left = sides[0];
+    const right = sides[1];
+    if (left) {
+      let img = left.querySelector("img");
+      if (!img) { img = document.createElement("img"); left.appendChild(img); }
+      img.src = pages[i];
+      img.alt = t(ui.page) + " " + (i + 1);
+    }
+    if (right) {
+      right.classList.toggle("book-page--blank", !pages[i + 1]);
+      let img = right.querySelector("img");
+      if (pages[i + 1]) {
+        if (!img) { img = document.createElement("img"); right.appendChild(img); }
+        img.src = pages[i + 1];
+        img.alt = t(ui.page) + " " + (i + 2);
+      } else if (img) {
+        img.remove();
+      }
+    }
+    const prev = el.querySelector("[data-book-prev]");
+    const nextBtn = el.querySelector("[data-book-next]");
+    if (prev) prev.disabled = i === 0;
+    if (nextBtn) nextBtn.disabled = i >= pages.length - 2;
+    const bar = el.querySelector(".book-progress span");
+    if (bar) bar.style.setProperty("--book-progress", String((i + 2) / pages.length));
+    const count = el.querySelector(".book-count");
+    if (count) count.textContent = `${i + 1}–${i + 2} / ${pages.length}`;
+  }
+
   function bookStep(dir) {
     const max = brochure.pages.length - 2;
     const cur = bookIndex();
     const next = Math.max(0, Math.min(max, cur + dir * 2));
     if (next === cur || bookFlipping) return;
+
+    const active = document.activeElement;
+    const focusSel = active && active.closest("[data-book-root]")
+      ? (active.matches("[data-book-prev]") ? "[data-book-prev]" : "[data-book-next]")
+      : null;
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       state.book = next;
@@ -793,12 +832,14 @@
 
     bookFlipping = true;
     window.clearTimeout(bookFlipTimer);
+    window.clearTimeout(bookFlipEnd);
 
     const pages = brochure.pages;
     // warm the next spread so the turning sheet never shows a blank face
     [pages[next], pages[next + 1]].forEach((src) => {
       if (src) { const pre = new Image(); pre.src = src; }
     });
+
     document.querySelectorAll("[data-book-root]").forEach((el) => {
       const book = el.querySelector(".book");
       const flip = book && book.querySelector(".book-flip");
@@ -820,12 +861,21 @@
       book.classList.add(dir > 0 ? "is-turning-next" : "is-turning-prev");
     });
 
-    // swap the spread while the sheet is edge-on
+    state.book = next;
+
+    // swap the spread when the sheet is edge-on, but let the full turn finish
     bookFlipTimer = window.setTimeout(() => {
-      state.book = next;
-      paintBook();
+      document.querySelectorAll("[data-book-root]").forEach((el) => updateSpread(el, next));
+    }, 800);
+
+    bookFlipEnd = window.setTimeout(() => {
+      document.querySelectorAll(".book").forEach((book) => book.classList.remove("is-turning-next", "is-turning-prev"));
+      if (focusSel) {
+        const btn = document.querySelector("[data-book-root] " + focusSel);
+        if (btn && !btn.disabled) { try { btn.focus({ preventScroll: true }); } catch (e) {} }
+      }
       bookFlipping = false;
-    }, 450);
+    }, 1600);
   }
 
   /* ---------- cursor chip ---------- */
@@ -911,10 +961,12 @@
       return;
     }
     if (el("[data-book-prev]")) {
+      e.preventDefault();
       bookStep(-1);
       return;
     }
     if (el("[data-book-next]")) {
+      e.preventDefault();
       bookStep(1);
       return;
     }
@@ -930,8 +982,8 @@
   /* keyboard for book */
   document.addEventListener("keydown", (e) => {
     if (!bookDialog.open) return;
-    if (e.key === "ArrowLeft") bookStep(-1);
-    if (e.key === "ArrowRight") bookStep(1);
+    if (e.key === "ArrowLeft") { e.preventDefault(); bookStep(-1); }
+    if (e.key === "ArrowRight") { e.preventDefault(); bookStep(1); }
   });
 
   /* ---------- intro (first visit) ---------- */

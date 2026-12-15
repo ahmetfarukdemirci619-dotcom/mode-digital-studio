@@ -1034,12 +1034,12 @@ a.work-tag:hover { background: var(--sun); border-color: var(--sun); color: #071
 .book.is-turning-prev .book-flip__face::after { background: linear-gradient(270deg, rgba(0, 0, 0, 0.42), transparent 48%); }
 .book.is-turning-next .book-flip,
 .book.is-turning-prev .book-flip { opacity: 1; }
-.book.is-turning-next .book-flip { animation: bookFlipNext 0.9s cubic-bezier(0.6, 0.05, 0.25, 1) forwards; }
-.book.is-turning-prev .book-flip { animation: bookFlipPrev 0.9s cubic-bezier(0.6, 0.05, 0.25, 1) forwards; }
+.book.is-turning-next .book-flip { animation: bookFlipNext 1.6s ease-in-out forwards; }
+.book.is-turning-prev .book-flip { animation: bookFlipPrev 1.6s ease-in-out forwards; }
 .book.is-turning-next .book-flip__front::after,
-.book.is-turning-prev .book-flip__front::after { animation: bookShadeIn 0.9s ease-in-out forwards; }
+.book.is-turning-prev .book-flip__front::after { animation: bookShadeIn 1.6s ease-in-out forwards; }
 .book.is-turning-next .book-flip__back::after,
-.book.is-turning-prev .book-flip__back::after { animation: bookShadeOut 0.9s ease-in-out forwards; }
+.book.is-turning-prev .book-flip__back::after { animation: bookShadeOut 1.6s ease-in-out forwards; }
 @keyframes bookFlipNext { from { transform: rotateY(0deg); } to { transform: rotateY(-180deg); } }
 @keyframes bookFlipPrev { from { transform: rotateY(0deg); } to { transform: rotateY(180deg); } }
 @keyframes bookShadeIn { 0% { opacity: 0; } 50%, 100% { opacity: 1; } }
